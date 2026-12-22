@@ -2,6 +2,27 @@ apiVersion: v1
 entries:
   aktools:
   - apiVersion: v2
+    appVersion: 0.1.14
+    created: "2026-12-22T12:01:46.765671341Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.1.2
+    description: AKTools - HTTP API for A-share market data (https://github.com/akfamily/aktools)
+    digest: f5848bd7945d0a9c97f9c7beef794ba59d1c136b761ab20c794cf42794b89ee1
+    home: https://github.com/akfamily/aktools
+    kubeVersion: '>=1.24.0-0'
+    maintainers:
+    - name: eslizn
+      url: https://github.com/eslizn
+    name: aktools
+    sources:
+    - https://github.com/akfamily/aktools
+    type: application
+    urls:
+    - https://github.com/eslizn/helm-charts/releases/download/aktools-0.2.7/aktools-0.2.7.tgz
+    version: 0.2.7
+  - apiVersion: v2
     appVersion: 0.1.7
     created: "2026-11-13T09:37:26.24282267Z"
     dependencies:
@@ -199,6 +220,28 @@ entries:
     version: 0.1.0
   deepseek-harness:
   - apiVersion: v2
+    appVersion: 0.3.0-rc.4
+    created: "2026-12-22T12:01:46.925972293Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.1.2
+    description: DeepSeek Harness (dsh) - plugin-based coding agent with a Web UI
+    digest: a1ce47fe41d6dc607f1b3414b0fa9c9faf73cfe4f5ae9a2b177cc7c717086779
+    home: https://github.com/deepseek-ai/deepseek-harness
+    kubeVersion: '>=1.24.0-0'
+    maintainers:
+    - name: eslizn
+      url: https://github.com/eslizn
+    name: deepseek-harness
+    sources:
+    - https://github.com/deepseek-ai/deepseek-harness
+    - https://deepseek-harness.github.io/deepseek-harness/
+    type: application
+    urls:
+    - https://github.com/eslizn/helm-charts/releases/download/deepseek-harness-0.1.2/deepseek-harness-0.1.2.tgz
+    version: 0.1.2
+  - apiVersion: v2
     appVersion: 0.2.2-rc.5
     created: "2026-11-23T08:01:27.846619473Z"
     dependencies:
@@ -243,6 +286,28 @@ entries:
     - https://github.com/eslizn/helm-charts/releases/download/deepseek-harness-0.1.0/deepseek-harness-0.1.0.tgz
     version: 0.1.0
   futuopend:
+  - apiVersion: v2
+    appVersion: 10.13.7308
+    created: "2026-12-22T12:01:47.092541431Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.1.2
+    description: Futu OpenD - gateway for the Futu OpenAPI, one instance per trading
+      account (https://openapi.futunn.com/futu-api-doc/)
+    digest: aff2b01e0b1d022ebe247f7fe7032125172ef247e491cf5e4b49305198683964
+    home: https://openapi.futunn.com/futu-api-doc/
+    kubeVersion: '>=1.24.0-0'
+    maintainers:
+    - name: eslizn
+      url: https://github.com/eslizn
+    name: futuopend
+    sources:
+    - https://openapi.futunn.com/futu-api-doc/
+    type: application
+    urls:
+    - https://github.com/eslizn/helm-charts/releases/download/futuopend-0.1.3/futuopend-0.1.3.tgz
+    version: 0.1.3
   - apiVersion: v2
     appVersion: 10.12.7208
     created: "2026-11-13T09:37:26.457042139Z"
@@ -308,6 +373,29 @@ entries:
     type: application
     urls:
     - https://github.com/eslizn/helm-charts/releases/download/futuopend-0.1.0/futuopend-0.1.0.tgz
+    version: 0.1.0
+  hermes-agent:
+  - apiVersion: v2
+    appVersion: v1.0.8
+    created: "2026-12-22T12:01:47.232316793Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.1.2
+    description: Hermes Agent - self-improving AI agent from Nous Research
+    digest: 4028435b93407d8b2ebaf0977667a98c0962a947938cdeeab12995f8fc773edb
+    home: https://hermesagent.com/
+    kubeVersion: '>=1.24.0-0'
+    maintainers:
+    - name: eslizn
+      url: https://github.com/eslizn
+    name: hermes-agent
+    sources:
+    - https://github.com/NousResearch/hermes-agent
+    - https://hermesagent.com/docs/
+    type: application
+    urls:
+    - https://github.com/eslizn/helm-charts/releases/download/hermes-agent-0.1.0/hermes-agent-0.1.0.tgz
     version: 0.1.0
   influxdb:
   - apiVersion: v2
@@ -608,6 +696,28 @@ entries:
     - https://github.com/eslizn/helm-charts/releases/download/mindsdb-0.1.0/mindsdb-0.1.0.tgz
     version: 0.1.0
   node-red:
+  - apiVersion: v2
+    appVersion: 5.0.12-24
+    created: "2026-12-22T12:01:47.399908294Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.1.2
+    description: Node-RED - low-code programming for event-driven applications
+    digest: 9c678e70d600f2e743cfed89b98b8c55dbbb440a257edf88b834d0f988c0207e
+    home: https://nodered.org
+    kubeVersion: '>=1.24.0-0'
+    maintainers:
+    - name: eslizn
+      url: https://github.com/eslizn
+    name: node-red
+    sources:
+    - https://github.com/node-red/node-red
+    - https://github.com/node-red/node-red-docker
+    type: application
+    urls:
+    - https://github.com/eslizn/helm-charts/releases/download/node-red-0.1.4/node-red-0.1.4.tgz
+    version: 0.1.4
   - apiVersion: v2
     appVersion: 5.0.9-24
     created: "2026-11-13T09:37:26.616123359Z"
@@ -951,6 +1061,27 @@ entries:
     - https://github.com/eslizn/helm-charts/releases/download/s3-0.1.0/s3-0.1.0.tgz
     version: 0.1.0
   shadowsocks:
+  - apiVersion: v2
+    appVersion: v3.3.6
+    created: "2026-12-22T12:01:47.569039392Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.1.2
+    description: shadowsocks-libev server (shadowsocks-c, https://github.com/shadowsocks/shadowsocks-c)
+    digest: 693b3ca9103fd09f674263cde256e77cae03d84bbdf9e25017a46cb5c6206f7c
+    home: https://github.com/shadowsocks/shadowsocks-c
+    kubeVersion: '>=1.24.0-0'
+    maintainers:
+    - name: eslizn
+      url: https://github.com/eslizn
+    name: shadowsocks
+    sources:
+    - https://github.com/shadowsocks/shadowsocks-c
+    type: application
+    urls:
+    - https://github.com/eslizn/helm-charts/releases/download/shadowsocks-2.0.3/shadowsocks-2.0.3.tgz
+    version: 2.0.3
   - apiVersion: v2
     appVersion: v3.3.5
     created: "2026-10-16T15:15:54.294808979Z"
@@ -1364,4 +1495,4 @@ entries:
     urls:
     - https://github.com/eslizn/helm-charts/releases/download/xtls-0.1.0/xtls-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-23T08:01:27.846697459Z"
+generated: "2026-12-22T12:01:47.569224996Z"

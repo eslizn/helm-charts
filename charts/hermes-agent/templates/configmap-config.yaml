@@ -1,0 +1,13 @@
+{{/* Chart-managed config.yaml. An init container seeds it into the PVC on
+       first start and whenever this content changes (see statefulset.yaml). */}}
+{{- if .Values.hermes.config }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "hermes-agent.configConfigMapName" . }}
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    {{- include "hermes-agent.configYaml" . | nindent 4 }}
+{{- end }}

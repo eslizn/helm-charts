@@ -1,0 +1,141 @@
+{{- include "hermes-agent.validate" . -}}
+
+{{- $persistence := .Values.persistence -}}
+{{- $home := "/opt/data" -}}
+{{- $volumeName := $persistence.volumeName | default "data" -}}
+{{- $configEnabled := not (empty .Values.hermes.config) -}}
+{{- $configYaml := include "hermes-agent.configYaml" . -}}
+{{- $configChecksum := sha256sum $configYaml -}}
+
+{{- $volumeMounts := deepCopy (.Values.workload.volumeMounts | default list) -}}
+{{- $volumes := deepCopy (.Values.workload.volumes | default list) -}}
+{{- $initContainers := list -}}
+
+{{- if $persistence.enabled -}}
+{{- $claimName := $persistence.existingClaim | default (include "common.fullname" .) -}}
+{{- $volumes = append $volumes (dict "name" $volumeName "persistentVolumeClaim" (dict "claimName" $claimName)) -}}
+{{- $dataMount := dict "name" $volumeName "mountPath" $home -}}
+{{- if $persistence.subPath -}}
+{{- $_ := set $dataMount "subPath" $persistence.subPath -}}
+{{- end -}}
+{{- $volumeMounts = append $volumeMounts $dataMount -}}
+
+{{- /* A subPath mount requires the directory to exist before the Pod starts;
+       an init container mounts the claim root and creates it. */ -}}
+{{- if $persistence.subPath -}}
+{{- $mkdirScript := printf "set -eu\nmkdir -p %s\n" (printf "/mnt/data/%s" $persistence.subPath | quote) -}}
+{{- $initData := dict
+      "name" "init-data"
+      "image" (include "common.image" .)
+      "imagePullPolicy" (.Values.image.pullPolicy | default "IfNotPresent")
+      "command" (list "sh" "-c")
+      "args" (list $mkdirScript)
+      "volumeMounts" (list (dict "name" $volumeName "mountPath" "/mnt/data")) -}}
+{{- with .Values.securityContext -}}
+{{- $_ := set $initData "securityContext" . -}}
+{{- end -}}
+{{- $initContainers = append $initContainers $initData -}}
+{{- end -}}
+{{- else if $configEnabled -}}
+{{- /* Without a PVC an init container's writes are invisible to the main
+       container, so config seeding needs a shared emptyDir volume. */ -}}
+{{- $volumes = append $volumes (dict "name" $volumeName "emptyDir" (dict)) -}}
+{{- $volumeMounts = append $volumeMounts (dict "name" $volumeName "mountPath" $home) -}}
+{{- end -}}
+
+{{- /* Seed config.yaml from the chart ConfigMap into the writable home. Hermes
+       rewrites/migrates config.yaml at runtime, so it must not be a read-only
+       mount; the checksum marker keeps runtime edits when chart values are
+       unchanged and rewrites the file when hermes.config changes. */ -}}
+{{- if $configEnabled -}}
+{{- $volumes = append $volumes (dict "name" "chart-config" "configMap" (dict
+      "name" (include "hermes-agent.configConfigMapName" .)
+      "items" (list (dict "key" "config.yaml" "path" "config.yaml")))) -}}
+{{- $seedMount := dict "name" $volumeName "mountPath" $home -}}
+{{- if and $persistence.enabled $persistence.subPath -}}
+{{- $_ := set $seedMount "subPath" $persistence.subPath -}}
+{{- end -}}
+{{- $seedScript := printf `set -eu
+home=%s
+marker="$home/.chart-config-checksum"
+if [ -f "$home/config.yaml" ] && [ "$(cat "$marker" 2>/dev/null || true)" = "%s" ]; then
+  echo "seed-config: config.yaml matches chart, keeping existing file"
+  exit 0
+fi
+mkdir -p "$home"
+cp /mnt/chart-config/config.yaml "$home/config.yaml"
+echo "%s" > "$marker"
+echo "seed-config: wrote config.yaml from chart"
+` (quote $home) $configChecksum $configChecksum -}}
+{{- $seedConfig := dict
+      "name" "seed-config"
+      "image" (include "common.image" .)
+      "imagePullPolicy" (.Values.image.pullPolicy | default "IfNotPresent")
+      "command" (list "sh" "-c")
+      "args" (list $seedScript)
+      "volumeMounts" (list
+        $seedMount
+        (dict "name" "chart-config" "mountPath" "/mnt/chart-config" "readOnly" true)) -}}
+{{- with .Values.securityContext -}}
+{{- $_ := set $seedConfig "securityContext" . -}}
+{{- end -}}
+{{- $initContainers = append $initContainers $seedConfig -}}
+{{- end -}}
+
+{{- range (.Values.workload.initContainers | default list) -}}
+{{- $initContainers = append $initContainers . -}}
+{{- end -}}
+
+{{- /* User environment comes first so the chart's reserved HERMES_HOME wins if
+       a name is duplicated. Values from env/envFrom ConfigMaps and Secrets are
+       injected before the explicit env list. */ -}}
+{{- $env := list -}}
+{{- range (.Values.workload.env | default list) -}}
+{{- $env = append $env . -}}
+{{- end -}}
+{{- $env = append $env (dict "name" "HERMES_HOME" "value" $home) -}}
+
+{{- $envFrom := list -}}
+{{- if .Values.env -}}
+{{- $envFrom = append $envFrom (dict "configMapRef" (dict "name" (include "hermes-agent.envConfigMapName" .))) -}}
+{{- end -}}
+{{- if or .Values.secret.create .Values.secret.existingSecret -}}
+{{- $envFrom = append $envFrom (dict "secretRef" (dict "name" (include "hermes-agent.secretName" .))) -}}
+{{- end -}}
+{{- range (.Values.workload.envFrom | default list) -}}
+{{- $envFrom = append $envFrom . -}}
+{{- end -}}
+
+{{- /* envFrom is read once at process start and the seeded config is only
+       written when the checksum marker differs, so configuration edits would
+       not roll the Pod otherwise (under Argo CD nothing else would). */ -}}
+{{- $podAnnotations := deepCopy (.Values.podAnnotations | default dict) -}}
+{{- $_ := set $podAnnotations "checksum/hermes-agent-config" (list
+      $configYaml
+      (toString $configEnabled)
+      (.Values.env | default dict | toJson)
+      (.Values.secret.existingSecret | default "")
+      (.Values.secret.data | default dict | toJson)
+      | join "\n" | sha256sum) -}}
+
+{{- /* The shared template's persistence path is disabled in the copied context;
+       the PVC volume and mount are supplied explicitly above. Everything else
+       still comes from the common library. */ -}}
+{{- $statefulValues := deepCopy .Values -}}
+{{- $_ := set $statefulValues.persistence "enabled" false -}}
+{{- $statefulCtx := dict
+      "Chart" .Chart
+      "Release" .Release
+      "Values" $statefulValues
+      "Capabilities" .Capabilities
+      "Files" .Files
+      "Template" .Template -}}
+
+{{- include "common.statefulset" (dict
+      "ctx" $statefulCtx
+      "env" $env
+      "envFrom" $envFrom
+      "volumes" $volumes
+      "volumeMounts" $volumeMounts
+      "initContainers" $initContainers
+      "podAnnotations" $podAnnotations) }}

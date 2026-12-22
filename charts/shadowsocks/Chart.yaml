@@ -1,13 +1,13 @@
 apiVersion: v2
 name: shadowsocks
-description: shadowsocks-libev server (https://github.com/shadowsocks/shadowsocks-libev)
+description: shadowsocks-libev server (shadowsocks-c, https://github.com/shadowsocks/shadowsocks-c)
 type: application
-version: 2.0.2
-appVersion: "v3.3.5"
+version: 2.0.3
+appVersion: "v3.3.6"
 kubeVersion: ">=1.24.0-0"
-home: https://github.com/shadowsocks/shadowsocks-libev
+home: https://github.com/shadowsocks/shadowsocks-c
 sources:
-  - https://github.com/shadowsocks/shadowsocks-libev
+  - https://github.com/shadowsocks/shadowsocks-c
 maintainers:
   - name: eslizn
     url: https://github.com/eslizn

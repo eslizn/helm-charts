@@ -1,0 +1,32 @@
+{{/*
+Standalone claim instead of a StatefulSet volumeClaimTemplate: the shared
+template's claim labels include the chart and app versions, and
+volumeClaimTemplates is immutable, so every chart bump could otherwise be
+rejected on upgrade. A standalone claim also supports existingClaim and
+resizing.
+*/}}
+{{- if and .Values.persistence.enabled (not .Values.persistence.existingClaim) (ne .Values.persistence.create false) }}
+{{- $annotations := deepCopy (.Values.persistence.annotations | default dict) -}}
+{{- if .Values.persistence.keep -}}
+{{- $_ := set $annotations "helm.sh/resource-policy" "keep" -}}
+{{- end }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "common.fullname" . }}
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+  {{- with $annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  accessModes:
+    {{- toYaml (.Values.persistence.accessModes | default (list "ReadWriteOnce")) | nindent 4 }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.size | default "10Gi" }}
+  {{- with .Values.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+{{- end }}

@@ -17,7 +17,7 @@
 # target on every push that touches this directory.
 
 ARG NODE_VERSION=24.22.3
-ARG DSH_VERSION=0.2.2-rc.5
+ARG DSH_VERSION=0.3.0-rc.4
 ARG PNPM_VERSION=10.34.9
 
 # The builder has the platform's native toolchain in case an optional prebuilt

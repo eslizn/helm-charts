@@ -6,7 +6,7 @@ DeepSeek 的开源 agent harness，采用「一切皆插件」的架构。本 ch
 
 上游没有 Docker 镜像，官方安装方式是 npm 包 `@deepseek-ai/dsh`，所以镜像在本仓库
 自建，构建上下文在 [`image/`](image)。镜像 tag 默认取 `Chart.yaml` 的 `appVersion`
-（`0.2.2-rc.5`），该值必须与 `image/Dockerfile` 的 `DSH_VERSION` 一致。
+（`0.3.0-rc.4`），该值必须与 `image/Dockerfile` 的 `DSH_VERSION` 一致。
 
 共享的 values 结构（`image`、`service`、`workload`、`persistence`、`ingress`、
 `resources` 等）见[仓库根 README](../../README.md#values-schema)，本文件只列本 chart
@@ -259,7 +259,7 @@ make images.deepseek-harness TAG=...  # 只覆盖 tag，通常不需要
 镜像内容：
 
 - `node:24.22.3-bookworm-slim`；
-- 官方 npm 包 `@deepseek-ai/dsh@0.2.2-rc.5` + `pnpm@10.34.9`（`dsh plugin` 依赖
+- 官方 npm 包 `@deepseek-ai/dsh@0.3.0-rc.4` + `pnpm@10.34.9`（`dsh plugin` 依赖
   外部 pnpm）；
 - `git`、`curl`、`ca-certificates`、`tini`；
 - 非 root uid/gid `10001`，`HOME=/home/dsh`，`DSH_HOME=/home/dsh/.dsh`，
@@ -287,7 +287,7 @@ npm 镜像慢可以在本地构建时覆盖 `NPM_REGISTRY`：
 docker buildx build \
   --build-arg NPM_REGISTRY=https://registry.npmmirror.com/ \
   -f charts/deepseek-harness/image/Dockerfile \
-  -t docker.io/eslizn/deepseek-harness:0.2.2-rc.5 \
+  -t docker.io/eslizn/deepseek-harness:0.3.0-rc.4 \
   charts/deepseek-harness/image
 ```
 
@@ -296,8 +296,10 @@ docker buildx build \
 
 ## 限制与风险
 
-- **Developer preview**：0.2.2-rc.5 是预发布版本，上游明确会有 breaking change；
-  升级前先看上游 release note。
+- **Developer preview**：0.3.0-rc.4 是预发布版本，上游明确会有 breaking change；
+  升级前先看上游 release note。0.3.0 移除了实验性的 `@deepseek-ai/dsh-client-ui-rewind`
+  bundle（默认 profile 未安装），Computer Use 改为内置插件设置（只影响 macOS/Windows），
+  默认 web profile 的参数与环境变量在 0.3.0-rc.4 未变。
 - **单副本**：见上。多副本、HPA 会 render 失败。
 - **TLS 在 Ingress 终止时 cookie 不带 `Secure`**：dsh 的 cookie 只根据它自己的监听
   协议决定 `Secure`，而容器内是 HTTP。HTTPS 经过 Ingress 仍然可用，只是 cookie

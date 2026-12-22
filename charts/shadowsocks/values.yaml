@@ -5,13 +5,21 @@
 replicaCount: 1
 
 image:
-  repository: shadowsocks/shadowsocks-libev
-  # Empty falls back to Chart.yaml appVersion (v3.3.5). Pinned on purpose: this
-  # Docker Hub image is the last build published for the libev line, and its
-  # `latest` tag is older still (2020-06, before v3.3.5). The project has since
-  # been renamed to shadowsocks-c, whose image
-  # (ghcr.io/shadowsocks/shadowsocks-c) is built FROM scratch, runs a config
-  # file instead of the env vars below, and is not anonymously pullable.
+  # Not an upstream image: the last Docker Hub build (shadowsocks/shadowsocks-libev)
+  # is v3.3.5 from 2020, upstream's v3.3.6 release was never published there, and
+  # ghcr.io/shadowsocks/shadowsocks-c is not anonymously pullable (and runs a
+  # config file instead of the env vars below). The image is built here from the
+  # pinned upstream source in image/.
+  #
+  # Rebuild from the repository root:
+  #   make images.shadowsocks      # tag defaults to appVersion, below
+  #
+  # The Build Images workflow runs the same target on every push that touches
+  # image/ (see the repository README). Pushing over a tag that is already
+  # deployed rolls nothing; clear the node image cache by hand (same README).
+  repository: docker.io/eslizn/shadowsocks
+  # Empty falls back to Chart.yaml appVersion (the upstream release the image
+  # was built from).
   tag: ""
   pullPolicy: IfNotPresent
 

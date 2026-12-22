@@ -1,0 +1,20 @@
+apiVersion: v2
+name: hermes-agent
+description: Hermes Agent - self-improving AI agent from Nous Research
+type: application
+version: 0.1.0
+# Doubles as the default image tag when image.tag is empty. Upstream publishes
+# multi-arch amd64+arm64 images under vX.Y.Z, latest, stable and channel tags.
+appVersion: "v1.0.8"
+kubeVersion: ">=1.24.0-0"
+home: https://hermesagent.com/
+sources:
+  - https://github.com/NousResearch/hermes-agent
+  - https://hermesagent.com/docs/
+maintainers:
+  - name: eslizn
+    url: https://github.com/eslizn
+dependencies:
+  - name: common
+    version: 0.1.2
+    repository: file://../common

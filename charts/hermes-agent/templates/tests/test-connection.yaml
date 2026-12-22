@@ -1,0 +1,32 @@
+{{/*
+Only rendered when the chart enables the Webapp in hermes.config: the API and
+Webapp listeners are opt-in upstream, and /api/health is public (it answers
+HTTP 200 without authentication once the Webapp listener is up).
+*/}}
+{{- $config := .Values.hermes.config | default dict -}}
+{{- $webappEnabled := false -}}
+{{- if kindIs "map" $config -}}
+{{- $webappEnabled = dig "webapp" "enabled" false $config -}}
+{{- end -}}
+{{- if eq (toString $webappEnabled) "true" }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "common.fullname" . }}-test-connection"
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args:
+        - '-T'
+        - '10'
+        - '-q'
+        - '-O-'
+        - 'http://{{ include "common.fullname" . }}:{{ .Values.service.main.port }}/api/health'
+  restartPolicy: Never
+{{- end }}

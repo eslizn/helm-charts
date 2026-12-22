@@ -18,12 +18,13 @@ helm install my-release eslizn/<chart> -n <namespace> --create-namespace -f my-v
 
 | Chart | Version | App version | Description |
 |-------|---------|-------------|-------------|
-| [aktools](charts/aktools) | 0.2.6 | 0.1.7 | AKTools - HTTP API for A-share market data |
-| [deepseek-harness](charts/deepseek-harness) | 0.1.1 | 0.2.2-rc.5 | DeepSeek Harness - plugin-based coding agent with a Web UI |
-| [futuopend](charts/futuopend) | 0.1.2 | 10.12.7208 | Futu OpenD - Futu OpenAPI gateway, one instance per account |
+| [aktools](charts/aktools) | 0.2.7 | 0.1.14 | AKTools - HTTP API for A-share market data |
+| [deepseek-harness](charts/deepseek-harness) | 0.1.2 | 0.3.0-rc.4 | DeepSeek Harness - plugin-based coding agent with a Web UI |
+| [futuopend](charts/futuopend) | 0.1.3 | 10.13.7308 | Futu OpenD - Futu OpenAPI gateway, one instance per account |
+| [hermes-agent](charts/hermes-agent) | 0.1.0 | v1.0.8 | Hermes Agent - self-improving AI agent from Nous Research |
 | [mindsdb](charts/mindsdb) | 2.0.3 | v26.1.0 | MindsDB - AI layer over your database |
-| [node-red](charts/node-red) | 0.1.3 | 5.0.9-24 | Node-RED - low-code programming for event-driven applications |
-| [shadowsocks](charts/shadowsocks) | 2.0.2 | v3.3.5 | shadowsocks-libev server |
+| [node-red](charts/node-red) | 0.1.4 | 5.0.12-24 | Node-RED - low-code programming for event-driven applications |
+| [shadowsocks](charts/shadowsocks) | 2.0.3 | v3.3.6 | shadowsocks-libev (shadowsocks-c) server |
 | [shadowsocks-rust](charts/shadowsocks-rust) | 0.2.2 | v1.25.0 | shadowsocks-rust server |
 | [xtls](charts/xtls) | 2.0.4 | 26.11.9 | Xray-core VLESS/REALITY proxy |
 
@@ -54,7 +55,7 @@ charts/
 Every chart exposes the same top level keys, so a values file that works for one
 chart transfers to the others. What changes per chart is the app specific
 sections (`shadowsocks.*`, `kcptun.*`, `xtls.options`, `xtls.origin`,
-`mindsdb.*`, `nodeRed.*`, `futuopend.*`, `dsh.*`) plus, for a chart that runs
+`mindsdb.*`, `nodeRed.*`, `futuopend.*`, `dsh.*`, `hermes.*`) plus, for a chart that runs
 one instance per item rather than one per release, the list that drives it -
 `futuopend.accounts` renders one Deployment/Service/PVC/Secret set per account.
 
@@ -170,15 +171,18 @@ deciding what to package, so the release workflow would rebuild the current
 version and try to publish it again, which GitHub rejects. Bump `Chart.yaml`
 `version` in the same commit as any change under `image/`.
 
-`charts/aktools`, `charts/futuopend` and `charts/deepseek-harness` are the
-charts that build an image today. All three are built from an upstream artifact
-rather than from source: `aktools` from PyPI, `futuopend` from Futu's download
-CDN, and `deepseek-harness` from the official `@deepseek-ai/dsh` npm package
-(DeepSeek publishes no Docker image). The first two need their hosts to be
-reachable from the build environment; if a CI runner cannot fetch one, build
-that image locally with the same `make images.<chart>` target. The npm package
-can be fetched through a mirror by passing `--build-arg NPM_REGISTRY=...` to a
-local `docker buildx build`; the `Makefile` target itself uses the Dockerfile
+`charts/aktools`, `charts/futuopend`, `charts/deepseek-harness` and
+`charts/shadowsocks` are the charts that build an image today. `aktools` is
+built from PyPI, `futuopend` from Futu's download CDN, `deepseek-harness` from
+the official `@deepseek-ai/dsh` npm package (DeepSeek publishes no Docker
+image), and `shadowsocks` from the pinned upstream git tag v3.3.6 with its
+submodules (the last Docker Hub image is v3.3.5 from 2020, and upstream's
+current ghcr image is not anonymously pullable and takes a config file instead
+of the chart's env vars). All of them need their upstream hosts reachable from
+the build environment; if a CI runner cannot fetch one, build that image
+locally with the same `make images.<chart>` target. The npm package can be
+fetched through a mirror by passing `--build-arg NPM_REGISTRY=...` to a local
+`docker buildx build`; the `Makefile` target itself uses the Dockerfile
 default.
 
 ## Releasing
@@ -199,6 +203,64 @@ that window fails and is retried by the kubelet.
 
 ## Version history notes
 
+- **2026-12-22** - new `hermes-agent` chart (Hermes Agent, Nous Research's
+  self-improving agent). Upstream publishes no official Helm chart - the repo
+  and docs have none, and the Artifact Hub packages are community charts - so
+  this chart runs the official multi-arch image `nousresearch/hermes-agent`
+  pinned at `v1.0.8` (stable release 2026-12-19) with `gateway run`. One
+  StatefulSet replica, one standalone PVC at `/opt/data` (`keep: true`),
+  `hermes.config` partially overriding config.yaml is seeded into the writable
+  PVC by an initContainer with a checksum marker (runtime migrations/edits are
+  kept until the values change), and `env`/`secret` inject environment
+  variables. No probes by default: the image's s6 supervision restarts the
+  gateway and both HTTP listeners are opt-in. Webapp (9120) and API server
+  (8642) are disabled upstream by default; enabling the Webapp on a
+  non-loopback bind requires a sign-in provider (upstream fails closed). The
+  image must start as root for s6 bootstrap and drops the gateway to UID 10000,
+  so the chart's securityContext defaults are empty. `hermes.config` and the
+  `.env` precedence/`API_SERVER_KEY` caveats are documented in the chart
+  README.
+- **2026-12-22** - `deepseek-harness` 0.1.2: appVersion 0.2.2-rc.5 ->
+  0.3.0-rc.4, with `DSH_VERSION` updated to match (same `node:24.22.3` base,
+  which satisfies the new `engines.node` range). The Web profile flags used by
+  the entrypoint (`--profile web --no-open --host --port --public-url
+  --trusted-host`) and the reserved `DSH_*` environment variables are unchanged
+  in 0.3.0-rc.4 (new: optional `--tls-cert`/`--tls-key`). Upgrade notes from
+  upstream: the experimental `@deepseek-ai/dsh-client-ui-rewind` bundle is
+  removed (not installed by the default profile), and Computer Use became a
+  built-in plugin setting (macOS/Windows only). Still a developer preview.
+- **2026-12-22** - `shadowsocks` 2.0.3: appVersion v3.3.5 -> v3.3.6 (upstream
+  repo is now shadowsocks-c; release 2026-02-09 fixes memory copies and an
+  unbounded buffer growth in AEAD decrypt chunk reassembly). The Docker Hub
+  `shadowsocks/shadowsocks-libev` image stopped at v3.3.5, and upstream's
+  `ghcr.io/shadowsocks/shadowsocks-c` image is not anonymously pullable and
+  runs from a config file instead of the chart's env contract, so the chart
+  now builds `docker.io/eslizn/shadowsocks` from the pinned v3.3.6 source
+  (including the libcork/libipset/libbloom submodules) in `image/`. The
+  container entrypoint keeps the old `SERVER_*`/`PASSWORD`/`METHOD`/`TIMEOUT`/
+  `DNS_ADDRS`/`ARGS` contract; chart values are unchanged.
+- **2026-12-22** - `aktools` 0.2.7: appVersion 0.1.7 -> 0.1.14. The
+  requirements lock is re-frozen for 0.1.14 (akshare 1.20.88, mcp 2.4.0,
+  starlette 1.11.2) and the image was built and checked for `/`, `/version` and
+  `/api/public/calendar_trade_date_hist_sina` (all HTTP 200). Changes worth
+  knowing: 0.1.8 follows AKShare 1.20.41-48 interface renames (breaking; old
+  names return 404; akshare >= 1.20.48 required, 0.1.12 raises it to 1.20.65);
+  0.1.10 is a security fix that stops exposing AKShare config setters
+  (`set_proxies`, `set_timeout`, `set_token`) as interfaces; 0.1.12 adds the
+  stdio MCP `save_data` tool and request coalescing; 0.1.14 stops `save_data`
+  from deleting old files in `AKTOOLS_DATA_DIR`.
+- **2026-12-22** - `node-red` 0.1.4: appVersion 5.0.9-24 -> 5.0.12-24
+  (Node-RED 5.0.12 on Node 24/alpine). Maintenance/security releases: 5.0.10
+  and 5.0.11 harden comms, projects, plugin/package validation and prototype
+  pollution handling; 5.0.12 reapplies body-parser to admin routes with an
+  origin check. No breaking changes are listed.
+- **2026-12-22** - `futuopend` 0.1.3: appVersion 10.12.7208 -> 10.13.7308.
+  The `fetch-lasted-link?name=opend-ubuntu` redirect now resolves to
+  `Futu_OpenD_10.13.7308_Ubuntu18.04.tar.gz` (last-modified 2026-12-16).
+  Futu's official changelog still stops earlier, so the change set is unknown.
+  The 10.13.7308 binary still contains `login_account`, `login_pwd_md5` and
+  `login_by_remember` (checked in the built image), but the login path has not
+  been re-tested against a real account on 10.13.7308.
 - **2026-11-23** - `deepseek-harness` 0.1.1: by default only `$DSH_HOME`
   (config, credentials, plugins, sessions) and the shared agents home are
   persisted. The main workspace is chosen per session in the Web UI; set

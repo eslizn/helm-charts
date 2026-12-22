@@ -1,0 +1,190 @@
+# Default values for hermes-agent.
+# The schema is shared by every chart in this repository: see
+# ../common/templates/_helpers.tpl and the repository README.
+#
+# Hermes Agent is a single-owner personal agent. This chart runs the official
+# image (nousresearch/hermes-agent) with `gateway run`: the image's s6-overlay
+# supervision keeps the messaging gateway, the cron scheduler and (when enabled)
+# the browser Webapp and OpenAI-compatible API server in one process tree.
+# There is no meaningful multi-replica mode: every replica would share one
+# HERMES_HOME PVC and poll the same bot tokens. The chart fails the render on
+# replicaCount != 1 or autoscaling.
+
+# Exactly one gateway per release. Any other value fails the render rather
+# than silently ignoring it.
+replicaCount: 1
+
+image:
+  # Upstream publishes multi-arch images on Docker Hub. No custom image is
+  # built here.
+  repository: nousresearch/hermes-agent
+  # Empty falls back to Chart.yaml appVersion (v1.0.8 = the pinned stable
+  # release tag; upstream also moves latest/stable, which the chart avoids).
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  # The agent needs no Kubernetes API access, and its terminal tool can run
+  # arbitrary commands inside the Pod. Do not hand it a token unless the
+  # workload is deliberately meant to drive the cluster.
+  automount: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+# The image must start as root: s6-overlay's stage2 hook remaps/chowns the data
+# volume and then runs the gateway and dashboard as the `hermes` user
+# (UID/GID 10000). The image aborts when started as an arbitrary non-root UID,
+# so do not set runAsNonRoot/runAsUser here. The agent itself still runs as
+# the unprivileged hermes user after boot.
+podSecurityContext: {}
+securityContext: {}
+
+# Non-secret environment variables, rendered into a ConfigMap and injected
+# with envFrom. Provider API keys, bot tokens and Webapp sign-in credentials
+# belong in the secret section below.
+env: {}
+
+# Credentials, rendered into a Secret and injected with envFrom.
+# create=false and existingSecret="" means no Secret is rendered or referenced.
+#
+# Note on precedence: Hermes loads $HERMES_HOME/.env with override=True, so a
+# value already saved there (for example by `hermes config set` or the Web UI)
+# wins over the container environment. The image also generates an internal
+# API_SERVER_KEY in .env on first boot when none is supplied; if you enable the
+# external API server through this chart, set API_SERVER_KEY here before the
+# first boot (or remove the generated line from the PVC .env and restart).
+# API_SERVER_KEY must be at least 16 characters.
+secret:
+  create: false
+  existingSecret: ""
+  data: {}
+
+# Container level configuration.
+workload:
+  # Only StatefulSet is supported: the single gateway has a stable identity and
+  # a RWO claim, and an ordered rollout replaces the old Pod before the new one
+  # needs the volume. The chart fails the render on any other kind.
+  kind: StatefulSet
+  # The image entrypoint routes argv to `hermes <args>`, and under the s6
+  # container `gateway run` becomes the supervised gateway (auto-restart on
+  # crash). Overriding this replaces the default; keep it unless you
+  # deliberately run another command.
+  args:
+    - gateway
+    - run
+  ports:
+    - name: webapp
+      containerPort: 9120
+      protocol: TCP
+    - name: api
+      containerPort: 8642
+      protocol: TCP
+  # No probes by default: the image's s6 supervision restarts a crashed
+  # gateway itself, and neither HTTP listener is guaranteed to be enabled.
+  # Once hermes.config.webapp.enabled is true, /api/health answers HTTP 200
+  # without authentication:
+  #   livenessProbe:
+  #     httpGet: {path: /api/health, port: webapp}
+  #   readinessProbe:
+  #     httpGet: {path: /api/health, port: webapp}
+  # With the API server enabled, use {path: /health, port: api} instead.
+
+# Named services: "main" is rendered as <fullname>, other keys as <fullname>-<key>.
+# Both listeners are opt-in upstream (Webapp via webapp.enabled, API server via
+# API_SERVER_ENABLED); the Services exist regardless so enabling them needs no
+# extra Service object.
+service:
+  main:
+    type: ClusterIP
+    port: 9120
+    targetPort: webapp
+    portName: webapp
+  api:
+    type: ClusterIP
+    port: 8642
+    targetPort: api
+    portName: api
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: hermes-agent.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  # Upstream requires the Webapp to be enabled in hermes.config with
+  # host: 0.0.0.0, public_url set to the browser-visible URL, and a sign-in
+  # provider (see the chart README). The Ingress routes to service.main (9120)
+  # by default; set ingress.service: api and ingress.port: 8642 to route to the
+  # API server instead.
+
+# Hermes keeps everything stateful under $HERMES_HOME (/opt/data): config.yaml,
+# .env, auth.json, sessions/state.db, skills, memories, profiles, cron jobs and
+# logs. The PVC is a standalone resource rather than a StatefulSet claim
+# template, because volumeClaimTemplates carry immutable labels with the chart
+# version in them and would break the next chart bump.
+persistence:
+  enabled: true
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 10Gi
+  # Must equal /opt/data: the official image hardcodes HERMES_HOME and HOME to
+  # /opt/data, and the chart fails the render otherwise.
+  mountPath: /opt/data
+  # Optional subdirectory of the claim to mount at /opt/data. Empty mounts the
+  # claim root.
+  subPath: ""
+  volumeName: data
+  existingClaim: ""
+  create: true
+  # Keep the chart-created PVC after `helm uninstall` (resource-policy keep).
+  keep: true
+  annotations: {}
+
+resources: {}
+
+# Not supported: a second replica is a second gateway sharing the same home
+# and bot tokens. The chart fails the render when this is enabled.
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 1
+  targetCPUUtilizationPercentage: 80
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Hermes Agent specific configuration.
+hermes:
+  # Partial config.yaml merged by Hermes over its built-in defaults. Rendered
+  # into a ConfigMap and seeded into $HERMES_HOME/config.yaml by an init
+  # container. The chart keeps a checksum marker in the PVC, so changing this
+  # map rewrites config.yaml on the next Pod start while runtime edits and
+  # schema migrations (made by Hermes itself) are preserved when the map is
+  # unchanged.
+  #
+  # Webapp example (a non-loopback bind or public_url requires a sign-in
+  # provider, e.g. HERMES_DASHBOARD_BASIC_AUTH_* in secret, or Nous Portal
+  # OAuth/OIDC/session-token):
+  # config:
+  #   webapp:
+  #     enabled: true
+  #     host: 0.0.0.0
+  #     port: 9120
+  #     public_url: https://hermes.example.com
+  #   dashboard:
+  #     trusted_proxies:
+  #       - "10.0.0.0/8"
+  config: {}

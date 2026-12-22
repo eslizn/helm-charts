@@ -1,0 +1,51 @@
+{{- $fullname := include "common.fullname" . -}}
+{{- $claimName := .Values.persistence.existingClaim | default $fullname -}}
+{{- $webappEnabled := dig "webapp" "enabled" false (.Values.hermes.config | default dict) -}}
+Hermes Agent {{ .Chart.AppVersion }} is deployed.
+
+1. The container runs `gateway run`; the image's s6 supervision restarts it on
+   crash. Follow the gateway log with:
+
+     kubectl -n {{ .Release.Namespace }} logs statefulset/{{ $fullname }}
+
+   Configure the agent in the Webapp, or through values:
+     - hermes.config -> $HERMES_HOME/config.yaml (seeded into the PVC)
+     - env / secret  -> container environment (hermes-agent keeps .env in the
+       PVC as well; a value already saved there wins over container env)
+
+2. Webapp / API server:
+{{- if $webappEnabled }}
+   The chart config enables the Webapp on port {{ .Values.service.main.port }}.
+   A non-loopback bind or public_url requires a sign-in provider (for example
+   HERMES_DASHBOARD_BASIC_AUTH_* in secret, or Nous Portal OAuth/OIDC).
+{{- if .Values.ingress.enabled }}
+   Ingress hosts:
+{{- range .Values.ingress.hosts }}
+     http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}{{ (first .paths).path }}
+{{- end }}
+{{- else }}
+     kubectl -n {{ .Release.Namespace }} port-forward svc/{{ $fullname }} {{ .Values.service.main.port }}:{{ .Values.service.main.port }}
+   then open http://127.0.0.1:{{ .Values.service.main.port }}
+{{- end }}
+{{- else }}
+   The Webapp is not enabled by default. Set hermes.config.webapp.enabled=true
+   (with host: 0.0.0.0, public_url, and a sign-in provider) and expose
+   svc/{{ $fullname }} port {{ .Values.service.main.port }}. The OpenAI-compatible
+   API server listens on {{ .Values.service.api.port }} only after setting
+   API_SERVER_ENABLED=true, API_SERVER_HOST=0.0.0.0 and API_SERVER_KEY.
+{{- end }}
+
+3. Persistence:
+{{- if .Values.persistence.enabled }}
+   Backed by the {{ $claimName }} PVC{{ if .Values.persistence.subPath }} (subPath {{ .Values.persistence.subPath }}){{ end }} at {{ .Values.persistence.mountPath }}:
+   config.yaml, .env, auth.json, state.db, sessions, skills and profiles
+   survive a restart. helm uninstall keeps the PVC when persistence.keep=true.
+{{- else }}
+   Persistence is disabled: all state under /opt/data is discarded when the
+   Pod restarts.
+{{- end }}
+
+4. Security: the agent executes arbitrary commands inside the Pod and the
+   image starts as root (s6 bootstrap, then services run as UID 10000). Put
+   TLS and an access control layer in front of any Ingress, and never expose
+   the Webapp or API server without authentication.

@@ -5,6 +5,8 @@ Services. .Values.service is a map of named services; the "main" key renders as
   clusterIP, loadBalancerIP, externalTrafficPolicy, internalTrafficPolicy,
   trafficDistribution (PreferSameNode/PreferSameZone/PreferClose; only read by
   kube-proxy, so a client that dials endpoint IPs on its own ignores it),
+  ipFamilyPolicy, ipFamilies (changing the primary family requires recreating
+  the Service),
   annotations, labels, extraPorts (raw list appended after the primary port),
   ports (raw list that replaces the primary port entirely).
 
@@ -51,6 +53,13 @@ spec:
   {{- with $svc.trafficDistribution }}
   trafficDistribution: {{ . }}
   {{- end }}
+  {{- end }}
+  {{- with $svc.ipFamilyPolicy }}
+  ipFamilyPolicy: {{ . }}
+  {{- end }}
+  {{- with $svc.ipFamilies }}
+  ipFamilies:
+    {{- toYaml . | nindent 4 }}
   {{- end }}
   ports:
     {{- if $svc.ports }}

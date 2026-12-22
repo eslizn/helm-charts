@@ -58,6 +58,12 @@ service:
     # unlike internalTrafficPolicy: Local, which drops the connection instead
     # of falling back. Only read by kube-proxy, so it needs ingress.nativeLB.
     trafficDistribution: ""
+    # Dual-stack / IP-family selection (e.g. RequireDualStack with
+    # [IPv6, IPv4]). Empty omits both fields and keeps the cluster default.
+    # Changing the primary family (ipFamilies[0]) on an existing Service is
+    # immutable in Kubernetes and requires recreating the Service.
+    ipFamilyPolicy: ""
+    ipFamilies: []
 
 # Traefik IngressRouteTCP (traefik.io/v1alpha1) for the REALITY inbound: one
 # HostSNI rule per serverName found in options.inbounds, TLS passthrough.

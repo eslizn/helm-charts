@@ -18,15 +18,15 @@ helm install my-release eslizn/<chart> -n <namespace> --create-namespace -f my-v
 
 | Chart | Version | App version | Description |
 |-------|---------|-------------|-------------|
-| [aktools](charts/aktools) | 0.2.7 | 0.1.14 | AKTools - HTTP API for A-share market data |
-| [deepseek-harness](charts/deepseek-harness) | 0.1.2 | 0.3.0-rc.4 | DeepSeek Harness - plugin-based coding agent with a Web UI |
-| [futuopend](charts/futuopend) | 0.1.3 | 10.13.7308 | Futu OpenD - Futu OpenAPI gateway, one instance per account |
-| [hermes-agent](charts/hermes-agent) | 0.1.0 | v1.0.8 | Hermes Agent - self-improving AI agent from Nous Research |
-| [mindsdb](charts/mindsdb) | 2.0.3 | v26.1.0 | MindsDB - AI layer over your database |
-| [node-red](charts/node-red) | 0.1.4 | 5.0.12-24 | Node-RED - low-code programming for event-driven applications |
-| [shadowsocks](charts/shadowsocks) | 2.0.3 | v3.3.6 | shadowsocks-libev (shadowsocks-c) server |
-| [shadowsocks-rust](charts/shadowsocks-rust) | 0.2.2 | v1.25.0 | shadowsocks-rust server |
-| [xtls](charts/xtls) | 2.0.4 | 26.11.9 | Xray-core VLESS/REALITY proxy |
+| [aktools](charts/aktools) | 0.2.8 | 0.1.14 | AKTools - HTTP API for A-share market data |
+| [deepseek-harness](charts/deepseek-harness) | 0.1.3 | 0.3.0-rc.4 | DeepSeek Harness - plugin-based coding agent with a Web UI |
+| [futuopend](charts/futuopend) | 0.1.4 | 10.13.7308 | Futu OpenD - Futu OpenAPI gateway, one instance per account |
+| [hermes-agent](charts/hermes-agent) | 0.1.1 | v1.0.8 | Hermes Agent - self-improving AI agent from Nous Research |
+| [mindsdb](charts/mindsdb) | 2.0.4 | v26.1.0 | MindsDB - AI layer over your database |
+| [node-red](charts/node-red) | 0.1.5 | 5.0.12-24 | Node-RED - low-code programming for event-driven applications |
+| [shadowsocks](charts/shadowsocks) | 2.0.4 | v3.3.6 | shadowsocks-libev (shadowsocks-c) server |
+| [shadowsocks-rust](charts/shadowsocks-rust) | 0.2.3 | v1.25.0 | shadowsocks-rust server |
+| [xtls](charts/xtls) | 2.0.5 | 26.11.9 | Xray-core VLESS/REALITY proxy |
 
 `Version` is the chart artifact version (bumped on every chart change, the
 number `chart-releaser` publishes under), `App version` is the upstream release
@@ -96,7 +96,7 @@ workload:
 
 # Named services: "main" renders as <fullname>, other keys as <fullname>-<key>
 service:
-  main: {enabled, type, port, targetPort, portName, protocol, nodePort, headless, annotations, labels, ports, extraPorts}
+  main: {enabled, type, port, targetPort, portName, protocol, nodePort, headless, trafficDistribution, ipFamilyPolicy, ipFamilies, annotations, labels, ports, extraPorts}
 
 ingress: {enabled, className, annotations, hosts, tls, service, port}
 

@@ -2,7 +2,7 @@ apiVersion: v2
 name: xtls
 description: Xray-core VLESS/REALITY proxy (https://github.com/XTLS/Xray-core)
 type: application
-version: 2.0.4
+version: 2.0.5
 appVersion: "26.11.9"
 kubeVersion: ">=1.24.0-0"
 home: https://github.com/XTLS/Xray-core
@@ -13,5 +13,5 @@ maintainers:
     url: https://github.com/eslizn
 dependencies:
   - name: common
-    version: 0.1.2
+    version: 0.1.3
     repository: file://../common
